@@ -1,0 +1,80 @@
+-- Non-persisting check of the approval-to-outcome path. The final RAISE rolls everything back.
+DO $$
+DECLARE owner uuid=gen_random_uuid(); guest uuid=gen_random_uuid(); stranger uuid=gen_random_uuid(); w uuid; o uuid; s uuid; s2 uuid; r1 uuid; r2 uuid; r3 uuid; ev uuid; sec uuid; bud uuid; tok text='test-token-only-inside-rollback'; inv uuid; res jsonb; res2 jsonb; k uuid; log text=''; n int; t text; item uuid;
+BEGIN
+ CREATE OR REPLACE FUNCTION pg_temp.act(uid uuid) RETURNS void LANGUAGE sql AS 'SELECT set_config(''request.jwt.claims'', json_build_object(''sub'',uid,''role'',''authenticated'')::text, true)';
+ CREATE OR REPLACE FUNCTION pg_temp.v(iid uuid) RETURNS int LANGUAGE sql AS 'SELECT version FROM public.workspace_items WHERE id=iid';
+ CREATE OR REPLACE FUNCTION pg_temp.st(iid uuid,key text) RETURNS text LANGUAGE sql AS 'SELECT payload->>key FROM public.workspace_items WHERE id=iid';
+ CREATE OR REPLACE FUNCTION pg_temp.run(ww uuid,oo uuid,c text,bb jsonb,a text) RETURNS jsonb LANGUAGE plpgsql AS 'DECLARE x int; BEGIN SELECT version INTO x FROM public.opportunities WHERE id=oo; RETURN public.workspace_command(ww,oo,c,bb||CASE WHEN bb?''id'' THEN jsonb_build_object(''itemVersion'',pg_temp.v((bb->>''id'')::uuid)) ELSE ''{}'' END,a,coalesce(x,0),gen_random_uuid()); END';
+ CREATE OR REPLACE FUNCTION pg_temp.fails(ww uuid,oo uuid,c text,bb jsonb,a text) RETURNS text LANGUAGE plpgsql AS 'BEGIN PERFORM pg_temp.run(ww,oo,c,bb,a); RETURN ''!!! ALLOWED''; EXCEPTION WHEN raise_exception THEN RETURN SQLERRM; END';
+ PERFORM pg_temp.act(owner); w=(public.start_workspace()->>'id')::uuid;
+ o=(pg_temp.run(w,NULL,'create_opportunity','{"title":"Rollback check","type":"RFP"}','Manager')->>'id')::uuid;
+ s=(pg_temp.run(w,o,'add_source','{"title":"S","text":"The bidder must describe its method. The bidder must provide a certificate."}','Manager')->>'id')::uuid;
+ PERFORM pg_temp.run(w,o,'save_findings',jsonb_build_object('sourceId',s,'processed',length(pg_temp.st(s,'text')),'complete',true,'requirements','[{"label":"1","category":"Tech","obligation":"Describe method","level":"Mandatory","quote":"must describe its method","proofRequired":false},{"label":"2","category":"Tech","obligation":"Provide certificate","level":"Mandatory","quote":"must provide a certificate","proofRequired":true}]'::jsonb),'Manager');
+ SELECT id INTO r1 FROM workspace_items WHERE opportunity_id=o AND kind='requirement' AND payload->>'label'='1'; SELECT id INTO r2 FROM workspace_items WHERE opportunity_id=o AND kind='requirement' AND payload->>'label'='2';
+ log=log||E'\n1 approve too early: '||pg_temp.fails(w,o,'approve','{"reason":"long enough reason"}','Approver');
+ log=log||E'\n2 baseline unconfirmed: '||pg_temp.fails(w,o,'settings','{"baselineConfirmed":true}','Manager');
+ PERFORM pg_temp.run(w,o,'edit_requirement',jsonb_build_object('id',r1,'confirmed',true,'applicability','Applicable','response','We follow a documented delivery method.'),'Manager');
+ PERFORM pg_temp.run(w,o,'edit_requirement',jsonb_build_object('id',r2,'confirmed',true,'applicability','Applicable','response','The current certificate is attached here.'),'Manager');
+ log=log||E'\n3 contributor lowers level: '||pg_temp.fails(w,o,'edit_requirement',jsonb_build_object('id',r2,'level','Optional'),'Contributor');
+ log=log||E'\n4 satisfied without proof: '||pg_temp.fails(w,o,'edit_requirement',jsonb_build_object('id',r2,'status','Satisfied'),'Reviewer');
+ ev=(pg_temp.run(w,o,'add_evidence',jsonb_build_object('title','Certificate','source','File ref','validity','Valid','validUntil',(current_date+2)::text),'Contributor')->>'id')::uuid;
+ PERFORM pg_temp.run(w,o,'settings',jsonb_build_object('baselineConfirmed',true,'sourceComplete',true,'preparationConfirmed',true,'eligibility','Meets','eligibilityReason','Registered in the required country','channel','Portal','deadline',to_char(now()+interval '5 days','YYYY-MM-DD"T"HH24:MI"Z"')),'Manager');
+ log=log||E'\n5 evidence expires before deadline: '||pg_temp.fails(w,o,'review_item',jsonb_build_object('id',ev,'reason','checked'),'Reviewer');
+ PERFORM public.refresh_inbox(w); SELECT string_agg(split_part(event_key,':',1),',' ORDER BY event_key) INTO t FROM notifications WHERE workspace_id=w AND resolved_at IS NULL; log=log||E'\n6 inbox: '||t;
+ PERFORM pg_temp.run(w,o,'update_evidence',jsonb_build_object('id',ev,'title','Certificate','source','File ref','validity','Valid','validUntil',(current_date+60)::text),'Contributor');
+ PERFORM pg_temp.run(w,o,'review_item',jsonb_build_object('id',ev,'reason','checked'),'Reviewer');
+ PERFORM pg_temp.run(w,o,'edit_requirement',jsonb_build_object('id',r2,'evidenceId',ev),'Contributor');
+ PERFORM pg_temp.run(w,o,'edit_requirement',jsonb_build_object('id',r2,'status','Satisfied'),'Reviewer'); PERFORM pg_temp.run(w,o,'edit_requirement',jsonb_build_object('id',r1,'status','Satisfied'),'Reviewer');
+ sec=(pg_temp.run(w,o,'save_section',jsonb_build_object('title','Method','text','We follow a documented delivery method in four steps.','claimsConfirmed',true,'requirementIds',jsonb_build_array(r1),'wordLimit','5'),'Contributor')->>'id')::uuid;
+ log=log||E'\n7 mapped answer became: '||pg_temp.st(r1,'status')||' / unmapped stays: '||pg_temp.st(r2,'status');
+ log=log||E'\n8 word limit: '||pg_temp.fails(w,o,'review_item',jsonb_build_object('id',sec,'reason','checked'),'Reviewer');
+ PERFORM pg_temp.run(w,o,'save_section',jsonb_build_object('id',sec,'title','Method','text','We follow a documented delivery method in four steps.','claimsConfirmed',true,'requirementIds',jsonb_build_array(r1),'wordLimit','50'),'Contributor');
+ BEGIN PERFORM public.workspace_command(w,o,'save_section',jsonb_build_object('id',sec,'itemVersion',1,'title','Method','text','stale'),'Contributor',0,gen_random_uuid()); log=log||E'\n9 !!! stale allowed'; EXCEPTION WHEN raise_exception THEN log=log||E'\n9 stale write: '||SQLERRM; END;
+ PERFORM pg_temp.run(w,o,'review_item',jsonb_build_object('id',sec,'reason','checked'),'Reviewer'); PERFORM pg_temp.run(w,o,'edit_requirement',jsonb_build_object('id',r1,'status','Satisfied'),'Reviewer');
+ PERFORM pg_temp.run(w,o,'update_details','{"currency":"USD","ceiling":"100.00"}','Manager');
+ bud=(pg_temp.run(w,o,'save_budget','{"currency":"USD","basisConfirmed":true,"lines":[{"description":"Days","quantity":"3","unitPrice":"33.335"}],"adjustments":[]}','Manager')->>'id')::uuid;
+ log=log||E'\n10 budget 3 x 33.335 = '||pg_temp.st(bud,'total')||' over='||pg_temp.st(bud,'overCeiling');
+ PERFORM pg_temp.run(w,o,'save_budget',jsonb_build_object('id',bud)||'{"currency":"USD","basisConfirmed":true,"lines":[{"description":"Days","quantity":"3","unitPrice":"33.335"}],"adjustments":[{"description":"Discount","amount":"-0.01","approved":true}]}','Manager');
+ log=log||E'\n11 with discount '||pg_temp.st(bud,'total')||' complete='||pg_temp.st(bud,'complete');
+ PERFORM pg_temp.run(w,o,'settings','{"preparationConfirmed":true}','Manager');
+ log=log||E'\n12 manager approving: '||pg_temp.fails(w,o,'approve','{"reason":"long enough reason"}','Manager');
+ PERFORM pg_temp.run(w,o,'send_for_review','{}','Manager'); res=pg_temp.run(w,o,'approve','{"reason":"Reviewed the whole package"}','Approver');
+ log=log||E'\n13 approved, score '||pg_temp.st((res->>'id')::uuid,'score')||', status '||(SELECT status FROM opportunities WHERE id=o);
+ -- invitations
+ inv=(public.create_invitation(w,o,'Contributor','Colleague',encode(sha256(convert_to(tok,'UTF8')),'hex'),4)->>'id')::uuid;
+ PERFORM pg_temp.act(guest); PERFORM public.redeem_invitation(tok);
+ log=log||E'\n14 invitee approve: '||pg_temp.fails(w,o,'approve','{"reason":"long enough reason"}','Approver')||' | as Manager: '||pg_temp.fails(w,o,'settings','{}','Manager')||' | submit: '||pg_temp.fails(w,o,'record_submission','{}','Contributor')||' | knowledge: '||pg_temp.fails(w,NULL,'add_knowledge','{"title":"abc","text":"abcdefghijkl"}','Contributor');
+ SET LOCAL ROLE authenticated; SELECT count(*) INTO n FROM public.workspaces WHERE id=w; log=log||E'\n15 invitee sees workspaces '||n; SELECT count(*) INTO n FROM public.opportunities; log=log||', opportunities '||n; SELECT string_agg(DISTINCT kind,',') INTO t FROM public.workspace_items; log=log||', kinds '||coalesce(t,'none'); RESET ROLE;
+ PERFORM pg_temp.act(stranger); BEGIN PERFORM public.redeem_invitation(tok); log=log||E'\n16 !!! reuse allowed'; EXCEPTION WHEN raise_exception THEN log=log||E'\n16 second person: '||SQLERRM; END;
+ SET LOCAL ROLE authenticated; SELECT count(*) INTO n FROM public.workspace_items; log=log||' | stranger items '||n; RESET ROLE;
+ PERFORM pg_temp.act(guest); PERFORM pg_temp.run(w,o,'save_section',jsonb_build_object('id',sec,'title','Method','text','We follow a documented delivery method in five steps.','claimsConfirmed',true),'Contributor');
+ log=log||E'\n17 edit after approval: status '||(SELECT status FROM opportunities WHERE id=o)||', approval valid '||pg_temp.st((res->>'id')::uuid,'valid')||', history '||(SELECT count(*) FROM workspace_items WHERE kind='section_version' AND opportunity_id=o);
+ PERFORM pg_temp.act(owner); BEGIN PERFORM public.issue_approved_package(w,o); log=log||E'\n18 !!! export allowed'; EXCEPTION WHEN raise_exception THEN log=log||E'\n18 export after edit: '||SQLERRM; END;
+ PERFORM public.revoke_invitation(inv); PERFORM pg_temp.act(guest); log=log||E'\n19 after revoke: '||pg_temp.fails(w,o,'add_comment','{"text":"hello"}','Contributor'); SET LOCAL ROLE authenticated; SELECT count(*) INTO n FROM public.workspace_items; log=log||' items '||n; RESET ROLE; PERFORM pg_temp.act(owner);
+ -- re-approve, export, submit
+ PERFORM pg_temp.run(w,o,'review_item',jsonb_build_object('id',sec,'reason','checked again'),'Reviewer'); PERFORM pg_temp.run(w,o,'edit_requirement',jsonb_build_object('id',r1,'status','Satisfied'),'Reviewer'); PERFORM pg_temp.run(w,o,'approve','{"reason":"Reviewed the whole package"}','Approver');
+ res2=public.issue_approved_package(w,o); log=log||E'\n20 exported '||jsonb_array_length(res2->'items')||' frozen items, status '||(SELECT status FROM opportunities WHERE id=o)||', submissions '||(SELECT count(*) FROM workspace_items WHERE opportunity_id=o AND kind='submission');
+ log=log||E'\n21 backdated: '||pg_temp.fails(w,o,'record_submission','{"reference":"REF","channel":"Portal","confirmed":true,"submittedAt":"2020-01-01T00:00:00Z"}','Manager');
+ PERFORM pg_temp.run(w,o,'record_submission','{"reference":"REF","channel":"Portal","confirmed":true}','Manager');
+ log=log||E'\n22 edit after submission: '||pg_temp.fails(w,o,'save_section',jsonb_build_object('id',sec,'title','Method','text','x'),'Contributor');
+ PERFORM pg_temp.run(w,o,'record_outcome',jsonb_build_object('state','Acknowledged','date',current_date::text,'reference','Email'),'Manager'); PERFORM pg_temp.run(w,o,'record_outcome',jsonb_build_object('state','Awarded','date',current_date::text,'reference','Letter'),'Manager');
+ log=log||E'\n23 outcome '||(SELECT status FROM opportunities WHERE id=o)||' | second outcome: '||pg_temp.fails(w,o,'record_outcome',jsonb_build_object('state','Unsuccessful','date',current_date::text,'reference','Letter'),'Manager');
+ PERFORM pg_temp.run(w,o,'start_revision','{"reason":"Issuer invited a revised offer"}','Manager');
+ -- amendment
+ s2=(pg_temp.run(w,o,'add_source','{"title":"Addendum 1","relation":"Addendum","text":"The bidder must describe its method in Bangla."}','Manager')->>'id')::uuid;
+ PERFORM pg_temp.run(w,o,'save_findings',jsonb_build_object('sourceId',s2,'processed',length(pg_temp.st(s2,'text')),'complete',true,'requirements','[{"label":"3","category":"Tech","obligation":"Describe method in Bangla","level":"Mandatory","quote":"must describe its method in Bangla","proofRequired":false}]'::jsonb),'Manager');
+ SELECT id INTO r3 FROM workspace_items WHERE opportunity_id=o AND kind='requirement' AND payload->>'label'='3';
+ log=log||E'\n24 silent removal: '||pg_temp.fails(w,o,'resolve_amendment',jsonb_build_object('sourceId',s2,'reason','Clause two is gone','decisions',jsonb_build_array(jsonb_build_object('oldId',r2,'action','Removed'))),'Manager');
+ PERFORM pg_temp.run(w,o,'resolve_amendment',jsonb_build_object('sourceId',s2,'reason','Addendum adds the language','decisions',jsonb_build_array(jsonb_build_object('oldId',r1,'newId',r3,'action','Replaced'))),'Manager');
+ log=log||E'\n25 old clause inactive='||pg_temp.st(r1,'inactive')||', section reviewed='||pg_temp.st(sec,'reviewed')||', blockers: '||array_to_string(approval_blockers(o),'; ');
+ -- knowledge reuse
+ k=(pg_temp.run(w,NULL,'add_knowledge','{"title":"Laboratory accreditation","text":"The laboratory holds accreditation for water testing.","source":"Certificate file"}','Contributor')->>'id')::uuid;
+ log=log||E'\n26 unreviewed search hits '||(SELECT count(*) FROM search_knowledge(w,'water testing accreditation'));
+ PERFORM pg_temp.run(w,NULL,'review_item',jsonb_build_object('id',k,'reason','checked file'),'Reviewer'); log=log||', approved hits '||(SELECT count(*) FROM search_knowledge(w,'who does water testing?'));
+ item=(pg_temp.run(w,o,'add_evidence',jsonb_build_object('knowledgeId',k),'Contributor')->>'id')::uuid; PERFORM pg_temp.run(w,o,'review_item',jsonb_build_object('id',item,'reason','checked'),'Reviewer'); PERFORM pg_temp.run(w,o,'edit_requirement',jsonb_build_object('id',r2,'evidenceId',item),'Contributor');
+ PERFORM pg_temp.run(w,o,'edit_requirement',jsonb_build_object('id',r2,'status','Satisfied'),'Reviewer'); PERFORM pg_temp.run(w,NULL,'archive_knowledge',jsonb_build_object('id',k),'Manager'); log=log||', after archive clause is '||pg_temp.st(r2,'status');
+ PERFORM pg_temp.run(w,o,'assign_gaps','{}','Manager'); PERFORM pg_temp.run(w,o,'assign_gaps','{}','Manager'); log=log||E'\n27 gap tasks '||(SELECT count(*) FROM workspace_items WHERE opportunity_id=o AND kind='task' AND payload->>'title' LIKE 'Provide proof%');
+ UPDATE workspaces SET expires_at=now()-interval '1 second' WHERE id=w; log=log||E'\n28 expired: '||pg_temp.fails(w,o,'add_comment','{"text":"hello"}','Manager'); SET LOCAL ROLE authenticated; SELECT count(*) INTO n FROM public.workspace_items; log=log||' items '||n; RESET ROLE;
+ RAISE EXCEPTION 'ROLLED BACK %', log;
+END $$;

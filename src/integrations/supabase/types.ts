@@ -82,6 +82,125 @@ export type Database = {
           },
         ]
       }
+      invitations: {
+        Row: {
+          created_at: string
+          expires_at: string
+          id: string
+          label: string
+          opportunity_id: string
+          redeemed_at: string | null
+          redeemed_by: string | null
+          revoked_at: string | null
+          role: string
+          token_hash: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          expires_at: string
+          id?: string
+          label?: string
+          opportunity_id: string
+          redeemed_at?: string | null
+          redeemed_by?: string | null
+          revoked_at?: string | null
+          role: string
+          token_hash: string
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          id?: string
+          label?: string
+          opportunity_id?: string
+          redeemed_at?: string | null
+          redeemed_by?: string | null
+          revoked_at?: string | null
+          role?: string
+          token_hash?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invitations_opportunity_id_workspace_id_fkey"
+            columns: ["opportunity_id", "workspace_id"]
+            isOneToOne: false
+            referencedRelation: "opportunities"
+            referencedColumns: ["id", "workspace_id"]
+          },
+          {
+            foreignKeyName: "invitations_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notifications: {
+        Row: {
+          created_at: string
+          event_key: string
+          id: string
+          opportunity_id: string | null
+          read_at: string | null
+          reason: string
+          recipient: string
+          resolved_at: string | null
+          tab: string
+          title: string
+          urgency: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          event_key: string
+          id?: string
+          opportunity_id?: string | null
+          read_at?: string | null
+          reason?: string
+          recipient: string
+          resolved_at?: string | null
+          tab?: string
+          title: string
+          urgency: string
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          event_key?: string
+          id?: string
+          opportunity_id?: string | null
+          read_at?: string | null
+          reason?: string
+          recipient?: string
+          resolved_at?: string | null
+          tab?: string
+          title?: string
+          urgency?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_opportunity_id_workspace_id_fkey"
+            columns: ["opportunity_id", "workspace_id"]
+            isOneToOne: false
+            referencedRelation: "opportunities"
+            referencedColumns: ["id", "workspace_id"]
+          },
+          {
+            foreignKeyName: "notifications_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       operation_results: {
         Row: {
           operation_key: string
@@ -236,10 +355,44 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      active_requirement: { Args: { p: Json }; Returns: boolean }
+      approval_blockers: { Args: { oid: string }; Returns: string[] }
+      create_invitation: {
+        Args: {
+          hours: number
+          invite_hash: string
+          invite_label: string
+          invite_role: string
+          oid: string
+          wid: string
+        }
+        Returns: Json
+      }
+      excluded_requirement: { Args: { p: Json }; Returns: boolean }
+      has_opportunity_grant: { Args: { target: string }; Returns: boolean }
+      invalidate_approval: { Args: { oid: string }; Returns: undefined }
       issue_approved_package: {
         Args: { oid: string; wid: string }
         Returns: Json
       }
+      my_shared_opportunities: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          expires_at: string
+          invitation_id: string
+          opportunity_id: string
+          role: string
+          title: string
+          workspace_id: string
+        }[]
+      }
+      proof_ok: {
+        Args: { eid: string; needed_on: string; oid: string }
+        Returns: boolean
+      }
+      redeem_invitation: { Args: { token: string }; Returns: Json }
+      refresh_inbox: { Args: { wid: string }; Returns: number }
+      revoke_invitation: { Args: { invite_id: string }; Returns: Json }
       run_workspace_command: {
         Args: {
           actor: string
@@ -252,7 +405,20 @@ export type Database = {
         }
         Returns: Json
       }
+      search_knowledge: {
+        Args: { terms: string; wid: string }
+        Returns: {
+          body: string
+          id: string
+          rank: number
+          source: string
+          title: string
+          valid_until: string
+        }[]
+      }
+      stale_evidence: { Args: { eid: string }; Returns: undefined }
       start_workspace: { Args: Record<PropertyKey, never>; Returns: Json }
+      word_count: { Args: { value: string }; Returns: number }
       workspace_command: {
         Args: {
           actor: string

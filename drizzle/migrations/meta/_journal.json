@@ -29,6 +29,13 @@
       "when": 1798284672286,
       "tag": "0003_reviewed_applicability_and_coverage",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798285674358,
+      "tag": "0004_collaboration_amendments_budget_inbox",
+      "breakpoints": true
     }
   ]
 }
