@@ -34,3 +34,6 @@ use the editor.
 - Persistent guest data lives in Lovable Cloud; native anonymous sessions identify owners, and transactional RPCs enforce expiry, concurrency, review and approval gates.
 - AI uses the typed Lovable Gateway Responses SDK on the server; previews never directly grant approval or compliance status.
 - Opportunity records and typed workspace items separate mutable working material from immutable approval and submission snapshots.
+- `approval_blockers` in the database is the single approval gate; `preparation()` only mirrors it for display, so change both together.
+- Item edits carry `itemVersion` instead of the opportunity version, so people working on different items do not block each other.
+- Invitees reach data only through `invitations` grants rechecked in RLS and `workspace_command`; never add a client-side access rule.

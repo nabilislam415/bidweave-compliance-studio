@@ -14,4 +14,7 @@ TanStack Start + TypeScript, Lovable Cloud native anonymous sessions, relational
 The complete unchanged supplied prompt is served at `/executed-prompt.md` and displayed at `/prompt`. Applied schema migrations are under `drizzle/migrations`. Never edit generated schema, types, or migration history by hand.
 
 ## Truthful boundaries
-No sample business records, fake AI outputs, fake external submission or fabricated outcomes are seeded. Restricted sharing, semantic reusable retrieval, automatic amendment impact reconciliation, scheduled alerts and cleanup, native account upgrades, DOCX/OCR and structured budget editing are not implemented. The in-app documentation labels all limits.
+No sample business records, fake AI outputs, fake submissions or fabricated outcomes are seeded. See `verification.md` for what was checked, what was not, and the unsupported scope.
+
+## Database checks
+`nix shell nixpkgs#postgresql nixpkgs#util-linux -c db/tests/run-local.sh` runs the approval, sharing and amendment rules in a throwaway database. Its final "ROLLED BACK" message is the report.

@@ -18,10 +18,12 @@ import { Route as DataRouteImport } from './routes/data'
 import { Route as DemoAdminRouteImport } from './routes/demo-admin'
 import { Route as DemoUserRouteImport } from './routes/demo-user'
 import { Route as DocumentationRouteImport } from './routes/documentation'
+import { Route as JoinRouteImport } from './routes/join'
 import { Route as PitchdeckRouteImport } from './routes/pitchdeck'
 import { Route as PresentationRouteImport } from './routes/presentation'
 import { Route as PromptRouteImport } from './routes/prompt'
 import { Route as SecurityRouteImport } from './routes/security'
+import { Route as ApiPublicJobsCleanupRouteImport } from './routes/api/public/jobs/cleanup'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -68,6 +70,11 @@ const DocumentationRoute = DocumentationRouteImport.update({
   path: '/documentation',
   getParentRoute: () => rootRouteImport,
 } as any)
+const JoinRoute = JoinRouteImport.update({
+  id: '/join',
+  path: '/join',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PitchdeckRoute = PitchdeckRouteImport.update({
   id: '/pitchdeck',
   path: '/pitchdeck',
@@ -88,6 +95,11 @@ const SecurityRoute = SecurityRouteImport.update({
   path: '/security',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicJobsCleanupRoute = ApiPublicJobsCleanupRouteImport.update({
+  id: '/api/public/jobs/cleanup',
+  path: '/api/public/jobs/cleanup',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -99,10 +111,12 @@ export interface FileRoutesByFullPath {
   '/demo-admin': typeof DemoAdminRoute
   '/demo-user': typeof DemoUserRoute
   '/documentation': typeof DocumentationRoute
+  '/join': typeof JoinRoute
   '/pitchdeck': typeof PitchdeckRoute
   '/presentation': typeof PresentationRoute
   '/prompt': typeof PromptRoute
   '/security': typeof SecurityRoute
+  '/api/public/jobs/cleanup': typeof ApiPublicJobsCleanupRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -114,10 +128,12 @@ export interface FileRoutesByTo {
   '/demo-admin': typeof DemoAdminRoute
   '/demo-user': typeof DemoUserRoute
   '/documentation': typeof DocumentationRoute
+  '/join': typeof JoinRoute
   '/pitchdeck': typeof PitchdeckRoute
   '/presentation': typeof PresentationRoute
   '/prompt': typeof PromptRoute
   '/security': typeof SecurityRoute
+  '/api/public/jobs/cleanup': typeof ApiPublicJobsCleanupRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -130,10 +146,12 @@ export interface FileRoutesById {
   '/demo-admin': typeof DemoAdminRoute
   '/demo-user': typeof DemoUserRoute
   '/documentation': typeof DocumentationRoute
+  '/join': typeof JoinRoute
   '/pitchdeck': typeof PitchdeckRoute
   '/presentation': typeof PresentationRoute
   '/prompt': typeof PromptRoute
   '/security': typeof SecurityRoute
+  '/api/public/jobs/cleanup': typeof ApiPublicJobsCleanupRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -147,10 +165,12 @@ export interface FileRouteTypes {
     | '/demo-admin'
     | '/demo-user'
     | '/documentation'
+    | '/join'
     | '/pitchdeck'
     | '/presentation'
     | '/prompt'
     | '/security'
+    | '/api/public/jobs/cleanup'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -162,10 +182,12 @@ export interface FileRouteTypes {
     | '/demo-admin'
     | '/demo-user'
     | '/documentation'
+    | '/join'
     | '/pitchdeck'
     | '/presentation'
     | '/prompt'
     | '/security'
+    | '/api/public/jobs/cleanup'
   id:
     | '__root__'
     | '/'
@@ -177,10 +199,12 @@ export interface FileRouteTypes {
     | '/demo-admin'
     | '/demo-user'
     | '/documentation'
+    | '/join'
     | '/pitchdeck'
     | '/presentation'
     | '/prompt'
     | '/security'
+    | '/api/public/jobs/cleanup'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -193,10 +217,12 @@ export interface RootRouteChildren {
   DemoAdminRoute: typeof DemoAdminRoute
   DemoUserRoute: typeof DemoUserRoute
   DocumentationRoute: typeof DocumentationRoute
+  JoinRoute: typeof JoinRoute
   PitchdeckRoute: typeof PitchdeckRoute
   PresentationRoute: typeof PresentationRoute
   PromptRoute: typeof PromptRoute
   SecurityRoute: typeof SecurityRoute
+  ApiPublicJobsCleanupRoute: typeof ApiPublicJobsCleanupRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -264,6 +290,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DocumentationRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/join': {
+      id: '/join'
+      path: '/join'
+      fullPath: '/join'
+      preLoaderRoute: typeof JoinRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/pitchdeck': {
       id: '/pitchdeck'
       path: '/pitchdeck'
@@ -292,6 +325,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SecurityRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/jobs/cleanup': {
+      id: '/api/public/jobs/cleanup'
+      path: '/api/public/jobs/cleanup'
+      fullPath: '/api/public/jobs/cleanup'
+      preLoaderRoute: typeof ApiPublicJobsCleanupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -305,10 +345,12 @@ const rootRouteChildren: RootRouteChildren = {
   DemoAdminRoute: DemoAdminRoute,
   DemoUserRoute: DemoUserRoute,
   DocumentationRoute: DocumentationRoute,
+  JoinRoute: JoinRoute,
   PitchdeckRoute: PitchdeckRoute,
   PresentationRoute: PresentationRoute,
   PromptRoute: PromptRoute,
   SecurityRoute: SecurityRoute,
+  ApiPublicJobsCleanupRoute: ApiPublicJobsCleanupRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

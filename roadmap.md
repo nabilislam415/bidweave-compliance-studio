@@ -1,15 +1,7 @@
 # Bidweave current work
-- [ ] Shared rules: exact-version edits, one server gate for approval, frozen submissions, new revisions
-- [ ] Restricted single-use invitation links for one opportunity (Contributor or Reviewer)
-- [ ] Opportunity profile, Bid/No Bid, tasks, change requests, threaded comments
-- [ ] Addendum comparison with manager decisions
-- [ ] Section history, comparison, restore, autosave; exact-decimal budget
-- [ ] Knowledge search and reuse; evidence expiry and withdrawal
-- [ ] AI outline, rewrite, coverage and readiness explanation; saved AI log and reuse
-- [ ] Inbox alerts, outcomes, reporting, expired-workspace cleanup
-- [ ] Rolled-back database checks of the full approval-to-submission path; browser checks
-- [ ] Update documentation pages, verification notes and prompt-facing status
+Finished: private workspace, cited intake, compliance, writing, budget, sharing, addenda, inbox, approval, submission and outcomes.
 
 Waiting on the owner
+- [ ] Publish the current version (the live site still runs the earlier one)
+- [ ] First hourly cleanup run, after publishing
 - [ ] Final approval with a genuine solicitation and applicant evidence
-- [ ] Publishing

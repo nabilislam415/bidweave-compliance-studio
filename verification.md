@@ -15,7 +15,7 @@ Cloud advisor warnings for anonymous access are intentional native anonymous-ses
 Browser checks do not certify every transactional path or third-party guarantee. Provider region, retention, backup behavior and public deployment are not verified. Full real solicitation to approved final submission requires genuine applicant evidence and manager/reviewer confirmations; no fabricated test organization is inserted.
 
 ## Known unsupported scope
-Restricted invite redemption; semantic approved-knowledge retrieval; automated addendum impact diff; scheduled alerts, notifications and physical cleanup; account upgrade/linking; outcome dashboards; DOCX/OCR; structured exact-decimal budgets; rich section diff/restore UI; autosave. Existing approval snapshots remain immutable, and ordinary material edits suspend current approval.
+Permanent accounts or upgrades, OCR for scans, email or push alerts, meaning-based knowledge search, portal delivery and receipt verification, malware scanning.
 
 ## Private original upload
 - B05: Uploaded the actual supplied brief as a TXT file; extracted text and original persisted in the private workspace. Passed in Chromium.
@@ -35,5 +35,14 @@ Restricted invite redemption; semantic approved-knowledge retrieval; automated a
 ## AI failure recovery observation
 The first long-source AI check consumed its 6,000-token response budget and did not reach a complete structured preview. Gateway logs reported an HTTP 200 response with 6,000 output tokens, but this was not a successful application extraction. The response budget was raised to 16,000, and the subsequent real-input extraction completed. No canned result or automatic model replay was substituted. The full-long-source extraction remains unverified.
 
+## Collaboration, amendments, budget and release (2026-12-26)
+Database rules: `db/tests/run-local.sh` applies every migration to a throwaway local Postgres and runs `db/tests/workflow.sql`, which rolls back. Observed as expected: early approval, non-Approver approval, contributor level change, missing or early-expiring proof, stale writes, over-limit sections, backdated submissions, edits after submission, silent clause removal, second redemption, revoked and expired access all refused; edits after approval ended it; budget 3 × 33.335 = 100.01; archived knowledge reopened its answer. Passed.
+
+Browser, two separate visitors, supplied brief text: clause entry and bulk assignment, quote highlighting, autosave, comparison and restore, budget, single-use invitation (join, restricted view, reuse refusal, revocation), Word intake, inbox link, AI extraction of an annex and impact decision, AI readiness explanation, complete export, no sideways scrolling at 890 and 360 pixels. Passed.
+
+Browser, temporary workspace with values labelled as verification only: gates, AI section preview, section review, approval, final export without submission, recorded submission, outcome, win rate 0.0% for one unsuccessful bid. Passed. The workspace was deleted. This exercises the software, not a real proposal.
+
+Rules: 21 automated tests. Passed. Cleanup address without its credential returned 401.
+
 ## Not Run / Blocked
-Final human approval, approved Markdown release, actual external submission, PDF extraction/print fidelity, all stale/duplicate-command paths, server expiry at the 24-hour boundary, and complete multi-chunk analysis have not been exercised end to end. Final approval/submission requires real applicant facts and evidence; these were not fabricated for testing. Restricted invitations and scheduled jobs are absent by documented scope, not passing tests.
+Real solicitation with genuine applicant evidence; PDF extraction and print fidelity; split, merge and reject in the browser; multi-part analysis of a long source; AI outline, rewrite, shorten, expand, coverage and eligibility tasks; Bangla intake; hourly cleanup on the published site.
