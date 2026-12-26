@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Bidweave architecture
+- TanStack Start routes use one shared Shell and WorkspaceProvider; authenticated operations live in server functions to preserve private boundaries.
+- Persistent guest data lives in Lovable Cloud; native anonymous sessions identify owners, and transactional RPCs enforce expiry, concurrency, review and approval gates.
+- AI uses the typed Lovable Gateway Responses SDK on the server; previews never directly grant approval or compliance status.
+- Opportunity records and typed workspace items separate mutable working material from immutable approval and submission snapshots.

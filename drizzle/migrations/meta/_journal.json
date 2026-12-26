@@ -1,0 +1,34 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1798283814572,
+      "tag": "0000_bidweave_workspace_workflow",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798283938730,
+      "tag": "0001_private_files_and_command_entry",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798284470518,
+      "tag": "0002_bidweave_integrity_and_release_guards",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798284672286,
+      "tag": "0003_reviewed_applicability_and_coverage",
+      "breakpoints": true
+    }
+  ]
+}
